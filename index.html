@@ -268,6 +268,7 @@ details.box summary{cursor:pointer;font-weight:600;min-height:28px}
 .sug-i{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;cursor:pointer;min-height:44px;width:100%}
 .sug-i:last-child{border-bottom:0}.sug-i:hover,.sug-i:focus-visible{background:var(--surface-2)}
 .sug-i b{font-weight:600}.sug-i span{font-size:13px;color:var(--ink-2)}
+.field>.sug{margin-top:2px}
 .sug-msg{padding:9px 12px;font-size:13.5px;color:var(--ink-2)}
 </style>
 
@@ -1082,6 +1083,41 @@ const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado"],["ba
 function catDe(k){return CATS.find(c=>c[0]===k)}
 function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:"")}
 function cliPorNombre(n){n=(n||"").trim().toLowerCase();return n?S.clientes.find(c=>(c.nombre||"").trim().toLowerCase()===n):null}
+/* memoria del formulario de pedidos: sugiere nombres, direcciones y lugares ya cargados */
+const MEMO={items:[]};
+function memoLista(k){
+  const ps=[...S.pedidos].sort((a,b)=>(b.numero||0)-(a.numero||0));
+  const out=[],seen=new Set(),add=(v,sub,data)=>{const n=norm(v);if(!n||seen.has(n))return;seen.add(n);out.push({v:String(v).trim(),sub,data})};
+  if(k==="nom")[...S.clientes].sort(byName).forEach(c=>add(c.nombre,[c.telefono,c.documento&&"DNI "+c.documento].filter(Boolean).join(" · "),{cli:c.id}));
+  if(k==="dir"){ps.forEach(p=>add(p.direccion,[lugarTexto(p),p.localidad].filter(Boolean).join(" · "),{ped:p.id}));S.clientes.forEach(c=>add(c.direccion,c.nombre||"",{}))}
+  if(k==="lugar"){const cat=($("f-cat")||{}).value;ps.filter(p=>p.categoria===cat).forEach(p=>add(p.lugarNombre,[p.localidad].filter(Boolean).join(" · "),{ped:p.id}))}
+  return out;
+}
+function memoShow(inp){
+  const k=inp.dataset.memo,box=$(inp.id+"-memo");if(!box)return;
+  const q=norm(inp.value);
+  if(q.length<3){box.hidden=true;box.innerHTML="";return}
+  const l=memoLista(k).filter(x=>norm(x.v).includes(q)&&norm(x.v)!==q);
+  l.sort((a,b)=>(norm(b.v).startsWith(q)?1:0)-(norm(a.v).startsWith(q)?1:0));
+  const items=l.slice(0,6);MEMO.items=items;
+  if(!items.length){box.hidden=true;box.innerHTML="";return}
+  box.innerHTML=items.map((x,i)=>`<button type="button" class="sug-i" data-memo-pick="${i}" data-for="${inp.id}"><b>${esc(x.v)}</b>${x.sub?`<span>${esc(x.sub)}</span>`:""}</button>`).join("");
+  box.hidden=false;
+}
+function memoHide(){document.querySelectorAll('[id$="-memo"]').forEach(b=>{b.hidden=true;b.innerHTML=""})}
+function memoPick(btn){
+  const x=MEMO.items[+btn.dataset.memoPick],inp=$(btn.dataset.for);if(!x||!inp)return;
+  inp.value=x.v;memoHide();
+  inp.dispatchEvent(new Event("change",{bubbles:true}));
+  if(inp.id==="f-dir"&&x.data.ped){const p=ped(x.data.ped);if(p){
+    const loc=$("f-loc");if(p.localidad&&[...loc.options].some(o=>o.value===p.localidad))loc.value=p.localidad;
+    const cat=$("f-cat");if(!cat.value&&catDe(p.categoria)){cat.value=p.categoria;cat.dispatchEvent(new Event("change",{bubbles:true}));if(!$("f-lugar").value)$("f-lugar").value=p.lugarNombre||""}
+    [loc,cat,$("f-lugar")].forEach(el=>{const fl=el.closest(".field.err");if(fl&&el.value)fl.classList.remove("err")})}}
+  inp.focus();
+}
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.memo)memoShow(e.target)});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-memo-pick]");if(b){e.preventDefault();memoPick(b);return}if(!(e.target.closest&&e.target.closest("[data-memo]")))memoHide()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.dataset&&e.target.dataset.memo){const b=$(e.target.id+"-memo");if(b&&!b.hidden){e.stopPropagation();memoHide()}}},true);
 function pedidoForm(p){
   p=p||{};const nuevo=!p.id,c=S.config;
   const cl=cli(p.clienteId)||{};
@@ -1093,13 +1129,12 @@ function pedidoForm(p){
   return `<form class="form" data-form="pedido" data-id="${p.id||""}" novalidate><div class="fgrid">
     <p class="span2 req-note">Los campos con <b>*</b> son obligatorios.</p>
     <div class="span2 group-h" style="margin:0">Cliente</div>
-    <label class="field span2"><span class="req">Nombre</span><input id="f-nn" name="nNombre" list="f-clis" required autocomplete="off" value="${esc(cl.nombre||"")}" placeholder="Escribí el nombre (si ya existe, aparece en la lista)"></label>
-    <datalist id="f-clis">${clis.map(x=>`<option value="${esc(x.nombre)}"></option>`).join("")}</datalist>
+    <label class="field span2"><span class="req">Nombre</span><input id="f-nn" name="nNombre" data-memo="nom" required autocomplete="off" value="${esc(cl.nombre||"")}" placeholder="Escribí 3 letras y elegí si ya existe"><div class="sug" id="f-nn-memo" role="listbox" aria-label="Clientes cargados" hidden></div></label>
     <label class="field"><span class="req">Teléfono</span><input id="f-nt" name="nTel" type="tel" value="${esc(cl.telefono||"")}"></label>
     <label class="field"><span class="req">DNI</span><input id="f-nd" name="nDoc" value="${esc(cl.documento||"")}"></label>
-    <label class="field span2"><span class="req">Dirección de la obra</span><input id="f-dir" name="direccion" value="${esc(p.direccion||"")}" placeholder="Calle y número, lote"></label>
+    <label class="field span2"><span class="req">Dirección de la obra</span><input id="f-dir" name="direccion" data-memo="dir" autocomplete="off" value="${esc(p.direccion||"")}" placeholder="Calle y número, lote"><div class="sug" id="f-dir-memo" role="listbox" aria-label="Direcciones usadas antes" hidden></div></label>
     <label class="field"><span class="req">Categoría de ubicación</span><select id="f-cat" name="categoria"><option value="">Elegí una opción…</option>${CATS.map(x=>`<option value="${x[0]}"${x[0]===p.categoria?" selected":""}>${x[1]}</option>`).join("")}</select></label>
-    <label class="field" id="f-lugar-w"${cat?"":" hidden"}><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" value="${esc(p.lugarNombre||"")}"></label>
+    <label class="field" id="f-lugar-w"${cat?"":" hidden"}><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" data-memo="lugar" autocomplete="off" value="${esc(p.lugarNombre||"")}"><div class="sug" id="f-lugar-memo" role="listbox" aria-label="Nombres usados antes" hidden></div></label>
     <label class="field"><span class="req">Localidad</span><select id="f-loc" name="localidad">${opts(loc,p.localidad||"Pilar")}<option value="Otra"${p.localidad==="Otra"?" selected":""}>Otra</option></select></label>
     <label class="field"><span class="req">Fecha de entrega</span><input id="f-fe" name="fechaEntrega" type="date" value="${fe}" required></label>
     <label class="field"><span class="req">Días de alquiler</span><input id="f-dias" name="dias" type="number" min="1" value="${esc(p.dias||c.dias||5)}"></label>
@@ -1319,7 +1354,7 @@ document.addEventListener("input",e=>{const fl=e.target.closest&&e.target.closes
 document.addEventListener("change",async e=>{
   const t=e.target;{const fl=t.closest&&t.closest(".field.err");if(fl&&String(t.value||"").trim())fl.classList.remove("err")}
   if(t.id==="f-nn"){const c=cliPorNombre(t.value);if(c){if(!$("f-nt").value)$("f-nt").value=c.telefono||"";if(!$("f-nd").value)$("f-nd").value=c.documento||"";const dir=$("f-dir");if(c.direccion&&!dir.value)dir.value=c.direccion}return}
-  if(t.id==="f-cat"){const c=catDe(t.value);$("f-lugar-w").hidden=!c;if(!c)$("f-lugar-w").classList.remove("err");$("f-lugar-l").textContent=c?c[2]:"";if(!c)$("f-lugar").value="";return}
+  if(t.id==="f-cat"){const c=catDe(t.value);$("f-lugar-w").hidden=!c;memoHide();if(!c)$("f-lugar-w").classList.remove("err");$("f-lugar-l").textContent=c?c[2]:"";if(!c)$("f-lugar").value="";return}
   if(t.id==="k-cli"){$("k-ped").innerHTML=t.value?pedOptsCobro(t.value):`<option value="">Elegí primero el cliente</option>`;return}
   if(t.id==="k-ped"){const o=t.selectedOptions[0];if(o&&o.dataset.debe)$("k-monto").value=o.dataset.debe;return}
   if(t.id==="ag-dia"){if(t.value){UI.dia=t.value;render()}return}

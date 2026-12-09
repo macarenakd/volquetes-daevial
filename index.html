@@ -451,10 +451,10 @@ function pedidoRow(p,o={}){
     <div class="row-main">
       <div class="row-top"><span class="num">#${esc(p.numero||"–")}</span>${pill(e)}${p.fechaRetiroPrevista===hoy()&&p.estado==="entregado"?pill("vencido","Retira hoy"):""}${v?`<span class="tag mono">${esc(v.numero)}</span>`:`<span class="tag">Sin volquete asignado</span>`}</div>
       <div class="row-title">${esc(c?c.nombre:"Cliente sin datos")}</div>
-      <div class="row-sub">${esc(p.direccion||"Sin dirección")}${p.localidad?" · "+esc(p.localidad):""} ${p.direccion?mapLink(p):""}</div>
+      <div class="row-sub">${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?" · "+esc(lugarTexto(p)):""}${p.localidad?" · "+esc(p.localidad):""} ${p.direccion?mapLink(p):""}</div>
       <div class="row-meta">Entrega ${fF(p.fechaEntrega)} · ${ret}${ch?" · "+esc(ch):""}</div>
     </div>
-    <div class="row-side"><span class="money">${m(p.precio)}</span>${p.estado==="cancelado"?"":debe>0?pill("debe","Debe "+m(debe)):pill("ok","Pagado")}${p.condicion==="cuenta_corriente"?`<span class="tag">Cuenta corriente</span>`:""}</div>
+    <div class="row-side"><span class="money">${m(p.precio)}</span>${p.estado==="cancelado"?"":debe>0?pill("debe","Debe "+m(debe)):pill("ok","Pagado")}${p.condicion==="cuenta_corriente"?`<span class="tag">Cuenta corriente</span>`:""}${p.formaPago?`<span class="tag">${p.formaPago==="transferencia"?"Transferencia":"Efectivo"}</span>`:""}</div>
     ${o.noActs?"":`<div class="row-acts">${acts.join("")}</div>`}
   </article>`;
 }
@@ -1074,30 +1074,33 @@ function volSelOpts(sel){
   const all=volsOrdenados().filter(v=>v.id===sel||volEstado(v)==="disponible");
   return `<option value="">Asignar después</option>`+all.map(v=>`<option value="${v.id}"${v.id===sel?" selected":""}>${esc(v.numero)}${v.id===sel?"":" · disponible"}</option>`).join("");
 }
+const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado"],["barrio_abierto","Barrio abierto","Nombre del barrio"],["empresa","Empresa","Nombre de la empresa"],["fabrica","Fábrica","Nombre de la fábrica"],["otro","Otro","Especificar"]];
+function catDe(k){return CATS.find(c=>c[0]===k)}
+function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:"")}
+function cliPorNombre(n){n=(n||"").trim().toLowerCase();return n?S.clientes.find(c=>(c.nombre||"").trim().toLowerCase()===n):null}
 function pedidoForm(p){
   p=p||{};const nuevo=!p.id,c=S.config;
+  const cl=cli(p.clienteId)||{};
   const clis=[...S.clientes].sort(byName);
   const loc=p.localidad&&!LOCN.includes(p.localidad)?[...LOCN,p.localidad]:LOCN;
   const fe=p.fechaEntrega||hoy();
+  const cat=catDe(p.categoria);
+  const fp=p.formaPago||"efectivo";
   return `<form class="form" data-form="pedido" data-id="${p.id||""}"><div class="fgrid">
-    <label class="field span2"><span>Cliente</span><select id="f-cli" name="clienteId" required><option value="">Elegí un cliente…</option><option value="__nuevo">+ Cliente nuevo</option>${clis.map(x=>`<option value="${x.id}"${x.id===p.clienteId?" selected":""}>${esc(x.nombre)}</option>`).join("")}</select></label>
-    <div class="span2 fgrid box" id="f-nuevo" hidden>
-      <label class="field"><span>Nombre del cliente nuevo</span><input id="f-nn" name="nNombre"></label>
-      <label class="field"><span>Teléfono</span><input id="f-nt" name="nTel" type="tel"></label>
-      <label class="field"><span>Tipo</span><select id="f-ntipo" name="nTipo"><option value="particular">Particular</option><option value="constructora">Empresa constructora</option></select></label>
-      <label class="field"><span>CUIT / DNI</span><input id="f-nd" name="nDoc"></label>
-    </div>
-    <label class="field span2"><span>Dirección de la obra</span><input id="f-dir" name="direccion" value="${esc(p.direccion||"")}" placeholder="Calle y número, barrio, lote"></label>
+    <div class="span2 group-h" style="margin:0">Cliente</div>
+    <label class="field span2"><span>Nombre</span><input id="f-nn" name="nNombre" list="f-clis" required autocomplete="off" value="${esc(cl.nombre||"")}" placeholder="Escribí el nombre (si ya existe, aparece en la lista)"></label>
+    <datalist id="f-clis">${clis.map(x=>`<option value="${esc(x.nombre)}"></option>`).join("")}</datalist>
+    <label class="field"><span>Teléfono</span><input id="f-nt" name="nTel" type="tel" value="${esc(cl.telefono||"")}"></label>
+    <label class="field"><span>DNI</span><input id="f-nd" name="nDoc" value="${esc(cl.documento||"")}"></label>
+    <label class="field span2"><span>Dirección de la obra</span><input id="f-dir" name="direccion" value="${esc(p.direccion||"")}" placeholder="Calle y número, lote"></label>
+    <label class="field"><span>Categoría de ubicación</span><select id="f-cat" name="categoria"><option value="">Elegí una opción…</option>${CATS.map(x=>`<option value="${x[0]}"${x[0]===p.categoria?" selected":""}>${x[1]}</option>`).join("")}</select></label>
+    <label class="field" id="f-lugar-w"${cat?"":" hidden"}><span id="f-lugar-l">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" value="${esc(p.lugarNombre||"")}"></label>
     <label class="field"><span>Localidad</span><select id="f-loc" name="localidad">${opts(loc,p.localidad||"Pilar")}<option value="Otra"${p.localidad==="Otra"?" selected":""}>Otra</option></select></label>
-    <label class="field"><span>Volquete</span><select id="f-vol" name="volqueteId">${volSelOpts(p.volqueteId)}</select></label>
     <label class="field"><span>Fecha de entrega</span><input id="f-fe" name="fechaEntrega" type="date" value="${fe}" required></label>
-    <label class="field"><span>Días de alquiler</span><input id="f-dias" name="dias" type="number" min="1" value="${esc(p.dias||c.dias)}"></label>
-    <label class="field"><span>Chofer de entrega</span><select id="f-ch" name="choferEntrega">${opts(c.choferes,p.choferEntrega,"Sin asignar")}</select></label>
-    <label class="field"><span>Camión de entrega</span><select id="f-ca" name="camionEntrega">${opts(c.camiones,p.camionEntrega,"Sin asignar")}</select></label>
+    <label class="field"><span>Días de alquiler</span><input id="f-dias" name="dias" type="number" min="1" value="${esc(p.dias||c.dias||5)}"></label>
     <label class="field"><span>Precio</span><input id="f-pre" name="precio" type="number" min="0" step="1000" value="${esc(p.precio??c.precio)}"></label>
-    <label class="field"><span>Forma de pago</span><select id="f-cond" name="condicion"><option value="contado">Contado (efectivo o transferencia)</option><option value="cuenta_corriente"${p.condicion==="cuenta_corriente"?" selected":""}>Cuenta corriente</option></select></label>
-    ${nuevo?`<div class="span2 box" style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center"><label class="check"><input type="checkbox" id="f-cobra" name="cobrarAhora"> Ya pagó: registrar el cobro ahora</label>
-      <div class="seg"><label><input type="radio" name="medio" value="efectivo" checked> Efectivo</label><label><input type="radio" name="medio" value="transferencia"> Transferencia</label></div></div>`:""}
+    <label class="field"><span>Forma de pago</span><select id="f-fp" name="formaPago"><option value="efectivo">Efectivo</option><option value="transferencia"${fp==="transferencia"?" selected":""}>Transferencia</option></select></label>
+    ${nuevo?`<div class="span2 box"><label class="check"><input type="checkbox" id="f-cobra" name="cobrarAhora"> Ya pagó: registrar el cobro ahora (con la forma de pago elegida)</label></div>`:""}
     <label class="field span2"><span>Notas</span><textarea id="f-not" name="notas" placeholder="Ej.: dejar en la vereda, llamar antes">${esc(p.notas||"")}</textarea></label>
   </div>
   <div class="form-acts">${nuevo?"":`<button type="button" class="btn sm danger" data-act="borrar" data-col="pedidos" data-id="${p.id}">Eliminar</button>${["programado","entregado"].includes(p.estado)?`<button type="button" class="btn sm ghost" data-act="cancelarPed" data-id="${p.id}">Cancelar pedido</button>`:""}`}
@@ -1309,7 +1312,8 @@ main.addEventListener("click",e=>{
 });
 document.addEventListener("change",async e=>{
   const t=e.target;
-  if(t.id==="f-cli"){$("f-nuevo").hidden=t.value!=="__nuevo";const c=cli(t.value);const dir=$("f-dir");if(c&&c.direccion&&!dir.value)dir.value=c.direccion;return}
+  if(t.id==="f-nn"){const c=cliPorNombre(t.value);if(c){if(!$("f-nt").value)$("f-nt").value=c.telefono||"";if(!$("f-nd").value)$("f-nd").value=c.documento||"";const dir=$("f-dir");if(c.direccion&&!dir.value)dir.value=c.direccion}return}
+  if(t.id==="f-cat"){const c=catDe(t.value);$("f-lugar-w").hidden=!c;$("f-lugar-l").textContent=c?c[2]:"";if(!c)$("f-lugar").value="";return}
   if(t.id==="k-cli"){$("k-ped").innerHTML=t.value?pedOptsCobro(t.value):`<option value="">Elegí primero el cliente</option>`;return}
   if(t.id==="k-ped"){const o=t.selectedOptions[0];if(o&&o.dataset.debe)$("k-monto").value=o.dataset.debe;return}
   if(t.id==="ag-dia"){if(t.value){UI.dia=t.value;render()}return}
@@ -1320,18 +1324,23 @@ document.addEventListener("change",async e=>{
 const FORMS={
   pedido:async(fd,f)=>{
     const o=Object.fromEntries(fd),id=f.dataset.id,prev=id?ped(id):null;
-    if(o.clienteId==="__nuevo"&&!(o.nNombre||"").trim()){toast("Escribí el nombre del cliente nuevo.");$("f-nn").focus();return}
+    const nombre=(o.nNombre||"").trim(),tel=(o.nTel||"").trim(),doc=(o.nDoc||"").trim();
+    if(!nombre){toast("Escribí el nombre del cliente.");$("f-nn").focus();return}
     const ok=await run(async()=>{
-      let clienteId=o.clienteId;
-      if(clienteId==="__nuevo")clienteId=await addDoc("clientes",{nombre:o.nNombre.trim(),telefono:(o.nTel||"").trim(),documento:(o.nDoc||"").trim(),direccion:o.direccion||"",tipo:o.nTipo||"particular",frecuente:false,notas:"",creado:now()});
-      const dias=Math.max(1,parseInt(o.dias,10)||S.config.dias);
-      const base=prev?{...prev}:{numero:nextNum(),estado:"programado",fechaRetiro:"",camionRetiro:"",choferRetiro:"",creado:now()};
+      const pc=prev&&cli(prev.clienteId);
+      let c=pc&&(pc.nombre||"").trim().toLowerCase()===nombre.toLowerCase()?pc:cliPorNombre(nombre);
+      let clienteId;
+      if(c){clienteId=c.id;const upd={};if(tel&&tel!==c.telefono)upd.telefono=tel;if(doc&&doc!==c.documento)upd.documento=doc;if(Object.keys(upd).length)await updDoc("clientes",c.id,upd)}
+      else clienteId=await addDoc("clientes",{nombre,telefono:tel,documento:doc,direccion:o.direccion||"",tipo:"particular",frecuente:false,notas:"",creado:now()});
+      const dias=Math.max(1,parseInt(o.dias,10)||S.config.dias||5);
+      const base=prev?{...prev}:{numero:nextNum(),estado:"programado",volqueteId:"",camionEntrega:"",choferEntrega:"",condicion:"contado",fechaRetiro:"",camionRetiro:"",choferRetiro:"",creado:now()};
       delete base.id;
-      const data={...base,clienteId,direccion:o.direccion.trim(),localidad:o.localidad,fechaEntrega:o.fechaEntrega,dias,fechaRetiroPrevista:addDays(o.fechaEntrega,dias),
-        volqueteId:o.volqueteId||"",camionEntrega:o.camionEntrega||"",choferEntrega:o.choferEntrega||"",precio:Math.max(0,+o.precio||0),condicion:o.condicion,notas:o.notas||""};
+      const categoria=catDe(o.categoria)?o.categoria:"";
+      const data={...base,clienteId,direccion:o.direccion.trim(),categoria,lugarNombre:categoria?(o.lugarNombre||"").trim():"",localidad:o.localidad,fechaEntrega:o.fechaEntrega,dias,fechaRetiroPrevista:addDays(o.fechaEntrega,dias),
+        precio:Math.max(0,+o.precio||0),formaPago:o.formaPago==="transferencia"?"transferencia":"efectivo",notas:o.notas||""};
       let pid=id;
       if(prev)await setDoc("pedidos",id,data);else pid=await addDoc("pedidos",data);
-      if(!prev&&o.cobrarAhora&&data.precio>0)await addDoc("cobros",{clienteId,pedidoId:pid,monto:data.precio,medio:o.medio||"efectivo",fecha:hoy(),nota:"",creado:now()});
+      if(!prev&&o.cobrarAhora&&data.precio>0)await addDoc("cobros",{clienteId,pedidoId:pid,monto:data.precio,medio:data.formaPago,fecha:hoy(),nota:"",creado:now()});
     },prev?"Pedido guardado":"Pedido creado");
     if(ok)closeModal();
   },

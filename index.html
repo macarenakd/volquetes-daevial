@@ -1079,7 +1079,7 @@ function volSelOpts(sel){
   const all=volsOrdenados().filter(v=>v.id===sel||volEstado(v)==="disponible");
   return `<option value="">Asignar después</option>`+all.map(v=>`<option value="${v.id}"${v.id===sel?" selected":""}>${esc(v.numero)}${v.id===sel?"":" · disponible"}</option>`).join("");
 }
-const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado","Lote / manzana","Ej.: lote 245, manzana 12"],["barrio_abierto","Barrio abierto","Nombre del barrio","Calle y altura","Ej.: Las Heras 1530"],["empresa","Empresa","Nombre de la empresa","Calle y altura / referencia","Ej.: Colectora Panamericana 2100, portón 3"],["fabrica","Fábrica","Nombre de la fábrica","Calle y altura / referencia","Ej.: Ruta 25 km 4, nave B"],["otro","Otro","Especificar","Lote, calle y altura","Ej.: lote 12 o Belgrano 450"]];
+const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado","Lote, altura","Ej.: lote 245, manzana 12"],["barrio_abierto","Barrio abierto","Nombre del barrio","Lote, altura","Ej.: Las Heras 1530"],["empresa","Empresa","Nombre de la empresa","Lote, altura","Ej.: Colectora Panamericana 2100, portón 3"],["fabrica","Fábrica","Nombre de la fábrica","Lote, altura","Ej.: Ruta 25 km 4, nave B"],["otro","Otro","Especificar","Lote, altura","Ej.: lote 12 o Belgrano 450"]];
 function catDe(k){return CATS.find(c=>c[0]===k)}
 function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return (c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:""))+(p.lugarDetalle?" ("+p.lugarDetalle+")":"")}
 function cliPorNombre(n){n=(n||"").trim().toLowerCase();return n?S.clientes.find(c=>(c.nombre||"").trim().toLowerCase()===n):null}

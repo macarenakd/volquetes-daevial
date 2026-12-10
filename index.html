@@ -1116,7 +1116,7 @@ function memoPick(btn){
     [loc,cat,$("f-lugar")].forEach(el=>{const fl=el.closest(".field.err");if(fl&&el.value)fl.classList.remove("err")})}}
   inp.focus();
 }
-document.addEventListener("input",e=>{if(e.target.id==="f-lote"){const v=e.target.value.replace(/\D/g,"").slice(0,5);if(v!==e.target.value)e.target.value=v}if(e.target.dataset&&e.target.dataset.memo)memoShow(e.target)});
+document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.memo)memoShow(e.target)});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-memo-pick]");if(b){e.preventDefault();memoPick(b);return}if(!(e.target.closest&&e.target.closest("[data-memo]")))memoHide()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.dataset&&e.target.dataset.memo){const b=$(e.target.id+"-memo");if(b&&!b.hidden){e.stopPropagation();memoHide()}}},true);
 function pedidoForm(p){
@@ -1135,7 +1135,7 @@ function pedidoForm(p){
     <label class="field"><span class="req">DNI</span><input id="f-nd" name="nDoc" value="${esc(cl.documento||"")}"></label>
     <label class="field span2"><span class="req">Dirección de la obra</span><input id="f-dir" name="direccion" data-memo="dir" autocomplete="off" value="${esc(p.direccion||"")}" placeholder="Calle y número, lote"><div class="sug" id="f-dir-memo" role="listbox" aria-label="Direcciones usadas antes" hidden></div></label>
     <label class="field"><span class="req">Categoría de ubicación</span><select id="f-cat" name="categoria"><option value="">Elegí una opción…</option>${CATS.map(x=>`<option value="${x[0]}"${x[0]===p.categoria?" selected":""}>${x[1]}</option>`).join("")}</select></label>
-    <div class="lugar-row" id="f-lugar-w"${cat?"":" hidden"}><label class="field"><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" data-memo="lugar" autocomplete="off" value="${esc(p.lugarNombre||"")}"><div class="sug" id="f-lugar-memo" role="listbox" aria-label="Nombres usados antes" hidden></div></label><label class="field lote" id="f-lote-w"${p.categoria==="barrio_cerrado"?"":" hidden"}><span>Lote</span><input id="f-lote" name="lote" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(p.lote||"")}"></label></div>
+    <div class="lugar-row" id="f-lugar-w"${cat?"":" hidden"}><label class="field"><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" data-memo="lugar" autocomplete="off" value="${esc(p.lugarNombre||"")}"><div class="sug" id="f-lugar-memo" role="listbox" aria-label="Nombres usados antes" hidden></div></label><label class="field lote" id="f-lote-w"${p.categoria==="barrio_cerrado"?"":" hidden"}><span>Lote</span><input id="f-lote" name="lote" maxlength="5" autocomplete="off" value="${esc(p.lote||"")}"></label></div>
     <label class="field"><span class="req">Localidad</span><select id="f-loc" name="localidad">${opts(loc,p.localidad||"Pilar")}<option value="Otra"${p.localidad==="Otra"?" selected":""}>Otra</option></select></label>
     <label class="field"><span class="req">Fecha de entrega</span><input id="f-fe" name="fechaEntrega" type="date" value="${fe}" required></label>
     <label class="field"><span class="req">Días de alquiler</span><input id="f-dias" name="dias" type="number" min="1" value="${esc(p.dias||c.dias||5)}"></label>

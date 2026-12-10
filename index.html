@@ -269,6 +269,7 @@ details.box summary{cursor:pointer;font-weight:600;min-height:28px}
 .sug-i:last-child{border-bottom:0}.sug-i:hover,.sug-i:focus-visible{background:var(--surface-2)}
 .sug-i b{font-weight:600}.sug-i span{font-size:13px;color:var(--ink-2)}
 .field>.sug{margin-top:2px}
+.lugar-row{display:flex;gap:10px;align-items:flex-start;min-width:0}.lugar-row>.field:first-child{flex:1}.lugar-row>.lote{width:84px;flex:none}
 .sug-msg{padding:9px 12px;font-size:13.5px;color:var(--ink-2)}
 </style>
 
@@ -1079,9 +1080,9 @@ function volSelOpts(sel){
   const all=volsOrdenados().filter(v=>v.id===sel||volEstado(v)==="disponible");
   return `<option value="">Asignar después</option>`+all.map(v=>`<option value="${v.id}"${v.id===sel?" selected":""}>${esc(v.numero)}${v.id===sel?"":" · disponible"}</option>`).join("");
 }
-const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado","Lote, altura","Ej.: lote 245, manzana 12"],["barrio_abierto","Barrio abierto","Nombre del barrio","Lote, altura","Ej.: Las Heras 1530"],["empresa","Empresa","Nombre de la empresa","Lote, altura","Ej.: Colectora Panamericana 2100, portón 3"],["fabrica","Fábrica","Nombre de la fábrica","Lote, altura","Ej.: Ruta 25 km 4, nave B"],["otro","Otro","Especificar","Lote, altura","Ej.: lote 12 o Belgrano 450"]];
+const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado"],["barrio_abierto","Barrio abierto","Nombre del barrio"],["empresa","Empresa","Nombre de la empresa"],["fabrica","Fábrica","Nombre de la fábrica"],["otro","Otro","Especificar"]];
 function catDe(k){return CATS.find(c=>c[0]===k)}
-function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return (c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:""))+(p.lugarDetalle?" ("+p.lugarDetalle+")":"")}
+function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return (c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:""))+(c[0]==="barrio_cerrado"&&p.lote?", lote "+p.lote:"")}
 function cliPorNombre(n){n=(n||"").trim().toLowerCase();return n?S.clientes.find(c=>(c.nombre||"").trim().toLowerCase()===n):null}
 /* memoria del formulario de pedidos: sugiere nombres, direcciones y lugares ya cargados */
 const MEMO={items:[]};
@@ -1115,7 +1116,7 @@ function memoPick(btn){
     [loc,cat,$("f-lugar")].forEach(el=>{const fl=el.closest(".field.err");if(fl&&el.value)fl.classList.remove("err")})}}
   inp.focus();
 }
-document.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.memo)memoShow(e.target)});
+document.addEventListener("input",e=>{if(e.target.id==="f-lote"){const v=e.target.value.replace(/\D/g,"").slice(0,5);if(v!==e.target.value)e.target.value=v}if(e.target.dataset&&e.target.dataset.memo)memoShow(e.target)});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-memo-pick]");if(b){e.preventDefault();memoPick(b);return}if(!(e.target.closest&&e.target.closest("[data-memo]")))memoHide()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&e.target.dataset&&e.target.dataset.memo){const b=$(e.target.id+"-memo");if(b&&!b.hidden){e.stopPropagation();memoHide()}}},true);
 function pedidoForm(p){
@@ -1134,8 +1135,7 @@ function pedidoForm(p){
     <label class="field"><span class="req">DNI</span><input id="f-nd" name="nDoc" value="${esc(cl.documento||"")}"></label>
     <label class="field span2"><span class="req">Dirección de la obra</span><input id="f-dir" name="direccion" data-memo="dir" autocomplete="off" value="${esc(p.direccion||"")}" placeholder="Calle y número, lote"><div class="sug" id="f-dir-memo" role="listbox" aria-label="Direcciones usadas antes" hidden></div></label>
     <label class="field"><span class="req">Categoría de ubicación</span><select id="f-cat" name="categoria"><option value="">Elegí una opción…</option>${CATS.map(x=>`<option value="${x[0]}"${x[0]===p.categoria?" selected":""}>${x[1]}</option>`).join("")}</select></label>
-    <label class="field" id="f-lugar-w"${cat?"":" hidden"}><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" data-memo="lugar" autocomplete="off" value="${esc(p.lugarNombre||"")}"><div class="sug" id="f-lugar-memo" role="listbox" aria-label="Nombres usados antes" hidden></div></label>
-    <label class="field span2" id="f-det-w"${cat?"":" hidden"}><span id="f-det-l" class="req">${esc(cat?cat[3]:"")}</span><input id="f-det" name="lugarDetalle" autocomplete="off" value="${esc(p.lugarDetalle||"")}" placeholder="${esc(cat?cat[4]:"")}"></label>
+    <div class="lugar-row" id="f-lugar-w"${cat?"":" hidden"}><label class="field"><span id="f-lugar-l" class="req">${esc(cat?cat[2]:"")}</span><input id="f-lugar" name="lugarNombre" data-memo="lugar" autocomplete="off" value="${esc(p.lugarNombre||"")}"><div class="sug" id="f-lugar-memo" role="listbox" aria-label="Nombres usados antes" hidden></div></label><label class="field lote" id="f-lote-w"${p.categoria==="barrio_cerrado"?"":" hidden"}><span class="req">Lote</span><input id="f-lote" name="lote" inputmode="numeric" maxlength="5" autocomplete="off" value="${esc(p.lote||"")}"></label></div>
     <label class="field"><span class="req">Localidad</span><select id="f-loc" name="localidad">${opts(loc,p.localidad||"Pilar")}<option value="Otra"${p.localidad==="Otra"?" selected":""}>Otra</option></select></label>
     <label class="field"><span class="req">Fecha de entrega</span><input id="f-fe" name="fechaEntrega" type="date" value="${fe}" required></label>
     <label class="field"><span class="req">Días de alquiler</span><input id="f-dias" name="dias" type="number" min="1" value="${esc(p.dias||c.dias||5)}"></label>
@@ -1355,7 +1355,7 @@ document.addEventListener("input",e=>{const fl=e.target.closest&&e.target.closes
 document.addEventListener("change",async e=>{
   const t=e.target;{const fl=t.closest&&t.closest(".field.err");if(fl&&String(t.value||"").trim())fl.classList.remove("err")}
   if(t.id==="f-nn"){const c=cliPorNombre(t.value);if(c){if(!$("f-nt").value)$("f-nt").value=c.telefono||"";if(!$("f-nd").value)$("f-nd").value=c.documento||"";const dir=$("f-dir");if(c.direccion&&!dir.value)dir.value=c.direccion}return}
-  if(t.id==="f-cat"){const c=catDe(t.value);$("f-lugar-w").hidden=!c;memoHide();if(!c)$("f-lugar-w").classList.remove("err");$("f-lugar-l").textContent=c?c[2]:"";if(!c)$("f-lugar").value="";$("f-det-w").hidden=!c;if(!c){$("f-det-w").classList.remove("err");$("f-det").value=""}$("f-det-l").textContent=c?c[3]:"";$("f-det").placeholder=c?c[4]:"";return}
+  if(t.id==="f-cat"){const c=catDe(t.value);$("f-lugar-w").hidden=!c;memoHide();if(!c)$("f-lugar-w").querySelectorAll(".err").forEach(x=>x.classList.remove("err"));$("f-lugar-l").textContent=c?c[2]:"";if(!c)$("f-lugar").value="";const bc=t.value==="barrio_cerrado";$("f-lote-w").hidden=!bc;if(!bc){$("f-lote-w").classList.remove("err");$("f-lote").value=""}return}
   if(t.id==="k-cli"){$("k-ped").innerHTML=t.value?pedOptsCobro(t.value):`<option value="">Elegí primero el cliente</option>`;return}
   if(t.id==="k-ped"){const o=t.selectedOptions[0];if(o&&o.dataset.debe)$("k-monto").value=o.dataset.debe;return}
   if(t.id==="ag-dia"){if(t.value){UI.dia=t.value;render()}return}
@@ -1367,7 +1367,7 @@ const FORMS={
   pedido:async(fd,f)=>{
     const o=Object.fromEntries(fd),id=f.dataset.id,prev=id?ped(id):null;
     const nombre=(o.nNombre||"").trim(),tel=(o.nTel||"").trim(),doc=(o.nDoc||"").trim();
-    const obl=["f-nn","f-nt","f-nd","f-dir","f-cat","f-loc","f-fe","f-dias","f-pre"];if(!$("f-lugar-w").hidden)obl.push("f-lugar","f-det");
+    const obl=["f-nn","f-nt","f-nd","f-dir","f-cat","f-loc","f-fe","f-dias","f-pre"];if(!$("f-lugar-w").hidden)obl.push("f-lugar");if(!$("f-lote-w").hidden)obl.push("f-lote");
     const faltan=obl.filter(k=>!String($(k).value||"").trim());
     obl.forEach(k=>$(k).closest(".field").classList.toggle("err",faltan.includes(k)));
     if(faltan.length){toast(faltan.length===1?"Falta completar 1 campo obligatorio.":"Faltan completar "+faltan.length+" campos obligatorios.");$(faltan[0]).focus();return}
@@ -1381,7 +1381,7 @@ const FORMS={
       const base=prev?{...prev}:{numero:nextNum(),estado:"programado",volqueteId:"",camionEntrega:"",choferEntrega:"",condicion:"contado",fechaRetiro:"",camionRetiro:"",choferRetiro:"",creado:now()};
       delete base.id;
       const categoria=catDe(o.categoria)?o.categoria:"";
-      const data={...base,clienteId,direccion:o.direccion.trim(),categoria,lugarNombre:categoria?(o.lugarNombre||"").trim():"",lugarDetalle:categoria?(o.lugarDetalle||"").trim():"",localidad:o.localidad,fechaEntrega:o.fechaEntrega,dias,fechaRetiroPrevista:addDays(o.fechaEntrega,dias),
+      const data={...base,clienteId,direccion:o.direccion.trim(),categoria,lugarNombre:categoria?(o.lugarNombre||"").trim():"",lote:categoria==="barrio_cerrado"?(o.lote||"").trim():"",localidad:o.localidad,fechaEntrega:o.fechaEntrega,dias,fechaRetiroPrevista:addDays(o.fechaEntrega,dias),
         precio:Math.max(0,+o.precio||0),formaPago:["efectivo","transferencia"].includes(o.formaPago)?o.formaPago:"",notas:o.notas||""};
       let pid=id;
       if(prev)await setDoc("pedidos",id,data);else pid=await addDoc("pedidos",data);

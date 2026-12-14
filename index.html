@@ -420,6 +420,8 @@ function renderStatus(){
 const VIEWS=["inicio","pedidos","agenda","mapa","volquetes","clientes","cobros","ajustes"];
 function route(){const h=location.hash.slice(1);UI.view=VIEWS.includes(h)?h:"inicio";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
+/* al cambiar el día (app abierta de noche) se recalculan días en obra, vencidos y libres */
+let diaVisto=hoy();setInterval(()=>{if(hoy()!==diaVisto){diaVisto=hoy();render()}},60000);
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function render(){
   const a=document.activeElement,aid=a&&a.id&&main.contains(a)?a.id:null;let pos=null;try{pos=a.selectionStart}catch(e){}
@@ -1003,22 +1005,22 @@ function rutaView(){
 R.volquetes=()=>{
   const tot=flota(),mant=enMant(),lib=libres();
   const act=enObra().map(p=>({p,c:cli(p.clienteId),e:pedEstado(p)}))
-    .sort((a,b)=>(a.p.localidad||"").localeCompare(b.p.localidad||"","es")||(a.p.direccion||"").localeCompare(b.p.direccion||"","es"));
+    .sort((a,b)=>(a.p.fechaEntrega||"").localeCompare(b.p.fechaEntrega||"")||(a.p.fechaRetiroPrevista||"").localeCompare(b.p.fechaRetiroPrevista||""));
   const venc=act.filter(x=>x.e==="vencido"||x.e==="excedido").length;
   const prog=S.pedidos.filter(p=>p.estado==="programado").length;
   const sobra=act.length+mant>tot?act.length+mant-tot:0;
   const L={en_obra:"En obra",libres:"Libres",todos:"Los "+tot};
   const N={en_obra:act.length,libres:lib,todos:tot};
   const f=L[UI.volF]?UI.volF:"en_obra";
-  const grupos=[];act.forEach(x=>{const k=x.p.localidad||"Sin localidad";let g=grupos.find(y=>y.k===k);if(!g)grupos.push(g={k,l:[]});g.l.push(x)});
-  const tabla=act.length?`<div class="tbl-wrap"><table class="vtbl"><thead><tr><th>Cliente</th><th>Dónde está</th><th>Entregado</th><th>Retiro previsto</th><th></th></tr></thead><tbody>
-    ${grupos.map(g=>`<tr class="vgrp"><td colspan="5">${esc(g.k)} · ${g.l.length} ${g.l.length===1?"volquete":"volquetes"}</td></tr>`+g.l.map(({p,c,e})=>`<tr>
+  const tabla=act.length?`<div class="tbl-wrap"><table class="vtbl"><thead><tr><th>Cliente</th><th>Dónde está</th><th>Entregado</th><th>Días en obra</th><th>Retiro previsto</th><th></th></tr></thead><tbody>
+    ${act.map(({p,c,e})=>{const dd=diffDays(hoy(),p.fechaEntrega),est=+p.dias||S.config.dias||5;return `<tr>
       <td><b>${esc(c?c.nombre:"Cliente sin datos")}</b>${c&&c.telefono?`<div class="muted mono" style="font-size:13px">${esc(c.telefono)}</div>`:""}</td>
-      <td>${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?`<div class="muted" style="font-size:13px">${esc(lugarTexto(p))}</div>`:""}<div style="font-size:13px">${p.direccion?mapLink(p):""}</div></td>
-      <td class="mono">${fF(p.fechaEntrega)}</td>
+      <td>${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?`<div class="muted" style="font-size:13px">${esc(lugarTexto(p))}</div>`:""}${p.localidad?`<div class="muted" style="font-size:13px">${esc(p.localidad)}</div>`:""}<div style="font-size:13px">${p.direccion?mapLink(p):""}</div></td>
+      <td class="mono" style="white-space:nowrap">${fF(p.fechaEntrega)}</td>
+      <td class="mono"${dd>=est?' style="color:var(--bad);font-weight:600"':""}>${dd} de ${est}${dd>=est?`<div style="font-size:12.5px;font-family:var(--f-body,inherit)">Ya se puede retirar</div>`:""}</td>
       <td>${pill(e,e==="en_obra"?fF(p.fechaRetiroPrevista):ELBL[e]+" · "+fF(p.fechaRetiroPrevista))}</td>
       <td class="r"><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sm" data-act="retirar" data-id="${p.id}">Marcar retirado</button><button class="btn sm ghost" data-act="pedido" data-id="${p.id}">Ver pedido</button></div></td>
-    </tr>`).join("")).join("")}</tbody></table></div>`:emptyDb("No hay volquetes en obra: están todos en el depósito.");
+    </tr>`}).join("")}</tbody></table></div>`:emptyDb("No hay volquetes en obra: están todos en el depósito.");
   const deposito=`<div class="box vdep"><div><span class="vbig" style="color:var(--ok)">${lib}</span> ${lib===1?"volquete libre":"volquetes libres"} en el depósito</div>
     ${mant?`<div><span class="vbig" style="color:var(--ink-2)">${mant}</span> en mantenimiento (no se pueden entregar)</div>`:""}
     ${prog?`<div class="muted">Hay ${prog} ${prog===1?"pedido programado":"pedidos programados"} para entregar: después de entregarlos quedarían ${Math.max(0,lib-prog)} libres.</div>`:""}</div>`;
@@ -1032,7 +1034,7 @@ R.volquetes=()=>{
   </div>
   ${sobra?`<div class="status warn" style="margin-top:14px">La app tiene ${act.length} volquetes en obra${mant?" y "+mant+" en mantenimiento":""}, pero hay ${tot} en total: sobran ${sobra}. Revisá si falta marcar algún retiro o corregí la cantidad en Ajustes.</div>`:""}
   <div class="toolbar sec"><div class="chips">${Object.keys(L).map(k=>`<button class="chip" data-act="volF" data-k="${k}" aria-pressed="${f===k}">${L[k]}<span class="n">${N[k]}</span></button>`).join("")}</div></div>
-  ${f==="libres"?deposito:f==="en_obra"?tabla:`${deposito}<div class="group-h">En obra · ${act.length}</div>${tabla}`}`;
+  ${f==="libres"?deposito:f==="en_obra"?tabla:`${deposito}<div class="group-h">En obra · ${act.length} · del más viejo al más nuevo</div>${tabla}`}`;
 };
 
 R.clientes=()=>{

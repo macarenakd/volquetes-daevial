@@ -140,6 +140,7 @@ h2{font-family:var(--f-display);font-size:21px;letter-spacing:.03em;text-transfo
 .vgrp td{background:var(--surface-2);font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
 @media (max-width:560px){.vtbl{min-width:0}.vtbl thead{display:none}.vtbl tr{display:flex;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
  .vtbl td{border:0;padding:0}.vtbl td:nth-child(1),.vtbl td:nth-child(2),.vtbl td.r{flex-basis:100%}.vtbl td.r>div{justify-content:flex-start!important;margin-top:4px}.vtbl tr.vgrp{padding:0}.vtbl tr.vgrp td{flex-basis:100%;padding:8px 12px}}
+.vtbl tbody tr{background:var(--surface)}.vtbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
 .vdep{display:flex;flex-direction:column;gap:8px;background:var(--surface);margin-bottom:6px}
 .vdep .vbig{font-family:var(--f-display);font-size:32px;line-height:1;font-variant-numeric:tabular-nums;margin-right:4px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
@@ -1017,7 +1018,7 @@ R.volquetes=()=>{
       <td><b>${esc(c?c.nombre:"Cliente sin datos")}</b>${c&&c.telefono?`<div class="muted mono" style="font-size:13px">${esc(c.telefono)}</div>`:""}</td>
       <td>${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?`<div class="muted" style="font-size:13px">${esc(lugarTexto(p))}</div>`:""}${p.localidad?`<div class="muted" style="font-size:13px">${esc(p.localidad)}</div>`:""}<div style="font-size:13px">${p.direccion?mapLink(p):""}</div></td>
       <td class="mono" style="white-space:nowrap">${fF(p.fechaEntrega)}</td>
-      <td class="mono"${dd>=est?' style="color:var(--bad);font-weight:600"':""}>${dd} de ${est}${dd>=est?`<div style="font-size:12.5px;font-family:var(--f-body,inherit)">Ya se puede retirar</div>`:""}</td>
+      <td class="mono" style="white-space:nowrap;font-weight:600;color:var(${dd>=est?"--bad":"--ok"})">${dd} de ${est}${dd>=est?`<div style="font-size:12.5px;font-family:var(--f-body,inherit)">Ya se puede retirar</div>`:""}</td>
       <td>${pill(e,e==="en_obra"?fF(p.fechaRetiroPrevista):ELBL[e]+" · "+fF(p.fechaRetiroPrevista))}</td>
       <td class="r"><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sm" data-act="retirar" data-id="${p.id}">Marcar retirado</button><button class="btn sm ghost" data-act="pedido" data-id="${p.id}">Ver pedido</button></div></td>
     </tr>`}).join("")}</tbody></table></div>`:emptyDb("No hay volquetes en obra: están todos en el depósito.");

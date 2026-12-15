@@ -137,6 +137,26 @@ h2{font-family:var(--f-display);font-size:21px;letter-spacing:.03em;text-transfo
 .group-h{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink-2);margin:14px 0 6px;display:flex;gap:8px;align-items:center}
 
 /* volquetes */
+.vgrp td{background:var(--surface-2);font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+.vcards{display:none}
+@media (max-width:560px){.tbl-wrap:has(.vtbl){display:none}.vcards{display:flex;flex-direction:column;gap:10px}
+ .vcard{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+ .vcard:nth-child(even){background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
+ .vc-tel{font-family:var(--f-mono);font-size:14px;color:var(--ink);text-decoration:none;margin-top:2px}
+ .vc-v{overflow-wrap:anywhere}
+ .vmapa{border-color:#5BB8E8;box-shadow:0 0 0 1px #5BB8E8,0 2px 8px color-mix(in srgb,#5BB8E8 55%,transparent)}
+ .vc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .vc-box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);display:flex;flex-direction:column;gap:2px;min-width:0}
+ .vc-l{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+ .vc-v{font-size:16px;font-weight:600}
+ .vc-s{font-size:13px;color:var(--ink-2)}
+ .vc-ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.vc-ok .vc-v{color:var(--ok)}
+ .vc-bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}.vc-bad .vc-v{color:var(--bad)}
+ .vc-acts{display:flex;gap:8px}.vc-acts .btn{flex:1;justify-content:center;text-align:center}}
+.vtbl tbody tr{background:var(--surface)}.vtbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
+.vver{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 2px 8px color-mix(in srgb,var(--signal) 55%,transparent)}.vver:hover{box-shadow:0 0 0 2px var(--signal),0 3px 12px color-mix(in srgb,var(--signal) 70%,transparent)}
+.vdep{display:flex;flex-direction:column;gap:8px;background:var(--surface);margin-bottom:6px}
+.vdep .vbig{font-family:var(--f-display);font-size:32px;line-height:1;font-variant-numeric:tabular-nums;margin-right:4px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .vt{--c:var(--ok);border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 9%,var(--surface));
   border-radius:var(--r);padding:10px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -299,7 +319,7 @@ details.box summary{cursor:pointer;font-weight:600;min-height:28px}
 <script>
 (function(){
 "use strict";
-const DEF={empresa:"DAE VIAL",precio:160000,dias:5,camiones:["EQS 120","DJY 713"],choferes:["Fabián","Nacho"]};
+const DEF={empresa:"DAE VIAL",precio:160000,dias:5,flota:48,mant:0,camiones:["EQS 120","DJY 713"],choferes:["Fabián","Nacho"]};
 // Localidades con coordenadas aproximadas (centro de cada localidad)
 const LOC=[["Pilar",-34.459,-58.914],["Del Viso",-34.447,-58.797],["Presidente Derqui",-34.492,-58.852],["Villa Rosa",-34.416,-58.873],
  ["Manzanares",-34.452,-59.040],["Fátima",-34.427,-58.995],["Manuel Alberti",-34.448,-58.833],["Villa Astolfi",-34.478,-58.874],
@@ -308,7 +328,7 @@ const LOC=[["Pilar",-34.459,-58.914],["Del Viso",-34.447,-58.797],["Presidente D
  ["Los Cardales",-34.322,-59.000],["Capilla del Señor",-34.292,-59.103],["Pilar del Este",-34.3907,-58.8656]];
 const LOCN=LOC.map(l=>l[0]);
 const S={volquetes:[],clientes:[],pedidos:[],cobros:[],config:{...DEF},ready:new Set(),db:null,st:"cargando",ruta:null,rcfg:null,unR:null};
-const UI={view:"inicio",pedF:"activos",pedQ:"",volF:"todos",cliQ:"",dia:hoy(),zona:null,
+const UI={view:"inicio",pedF:"activos",pedQ:"",volF:"en_obra",cliQ:"",dia:hoy(),zona:null,
   mapTab:"activos",rDia:hoy(),rTab:"lista",rZona:false,pinFor:null,rCfgOpen:false,_mb:null,draft:{dir:"",loc:"Pilar",hora:"",cliente:"",geo:""}};
 const $=id=>document.getElementById(id);
 const main=$("main");
@@ -328,9 +348,7 @@ function now(){return new Date().toISOString()}
 function byName(a,b){return (a.nombre||"").localeCompare(b.nombre||"","es")}
 function opts(list,sel,empty){return (empty!=null?`<option value="">${esc(empty)}</option>`:"")+list.map(v=>`<option value="${esc(v)}"${v===sel?" selected":""}>${esc(v)}</option>`).join("")}
 function cli(id){return S.clientes.find(c=>c.id===id)}
-function vol(id){return S.volquetes.find(v=>v.id===id)}
 function ped(id){return S.pedidos.find(p=>p.id===id)}
-function volsOrdenados(){return [...S.volquetes].sort((a,b)=>(a.orden||999)-(b.orden||999)||String(a.numero).localeCompare(String(b.numero),"es",{numeric:true}))}
 function pedEstado(p){
   if(p.estado==="cancelado")return "cancelado";
   if(p.estado==="retirado")return "retirado";
@@ -341,14 +359,11 @@ function pedEstado(p){
 const ELBL={programado:"Programado",en_obra:"En obra",vencido:"Vencido",excedido:"Excedido · frecuente",retirado:"Retirado",cancelado:"Cancelado",
   disponible:"Disponible",reservado:"Reservado",mantenimiento:"Mantenimiento"};
 function pill(e,txt){return `<span class="pill s-${e}">${esc(txt||ELBL[e]||e)}</span>`}
-function pedActivoDeVol(vid){return S.pedidos.find(p=>p.volqueteId===vid&&p.estado==="entregado")}
-function volEstado(v){
-  if(v.mantenimiento)return "mantenimiento";
-  const p=pedActivoDeVol(v.id);
-  if(p){const e=pedEstado(p);return e==="vencido"?"vencido":"en_obra"}
-  if(S.pedidos.some(p=>p.volqueteId===v.id&&p.estado==="programado"))return "reservado";
-  return "disponible";
-}
+/* volquetes sin número: la flota es una cantidad; cada pedido entregado y no retirado ocupa uno */
+function flota(){return Math.max(0,parseInt(S.config.flota,10)||0)}
+function enMant(){return Math.min(flota(),Math.max(0,parseInt(S.config.mant,10)||0))}
+function enObra(){return S.pedidos.filter(p=>p.estado==="entregado")}
+function libres(){return Math.max(0,flota()-enMant()-enObra().length)}
 function pagadoPed(id){return S.cobros.filter(c=>c.pedidoId===id).reduce((s,c)=>s+(+c.monto||0),0)}
 function debePed(p){if(p.estado==="cancelado")return 0;return Math.max(0,(+p.precio||0)-pagadoPed(p.id))}
 function saldoCli(id){
@@ -362,14 +377,12 @@ function mapLink(p){
   return `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">Ver en Google Maps ↗</a>`;
 }
 function stats(){
-  const vs=S.volquetes.map(volEstado);
-  const cnt=k=>vs.filter(x=>x===k).length;
-  const act=S.pedidos.filter(p=>p.estado==="entregado");
+  const act=enObra();
   const venc=act.filter(p=>["vencido","excedido"].includes(pedEstado(p)));
   const retHoy=act.filter(p=>p.fechaRetiroPrevista===hoy());
   const entHoy=S.pedidos.filter(p=>p.estado==="programado"&&p.fechaEntrega<=hoy());
   const saldo=S.clientes.reduce((s,c)=>s+Math.max(0,saldoCli(c.id)),0)+S.pedidos.filter(p=>!cli(p.clienteId)).reduce((s,p)=>s+debePed(p),0);
-  return {total:S.volquetes.length,disp:cnt("disponible"),obra:cnt("en_obra")+cnt("vencido"),res:cnt("reservado"),mant:cnt("mantenimiento"),venc,retHoy,entHoy,saldo};
+  return {total:flota(),disp:libres(),obra:act.length,res:S.pedidos.filter(p=>p.estado==="programado").length,mant:enMant(),venc,retHoy,entHoy,saldo};
 }
 
 /* ---------- base de datos ---------- */
@@ -422,6 +435,8 @@ function renderStatus(){
 const VIEWS=["inicio","pedidos","agenda","mapa","volquetes","clientes","cobros","ajustes"];
 function route(){const h=location.hash.slice(1);UI.view=VIEWS.includes(h)?h:"inicio";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
+/* al cambiar el día (app abierta de noche) se recalculan días en obra, vencidos y libres */
+let diaVisto=hoy();setInterval(()=>{if(hoy()!==diaVisto){diaVisto=hoy();render()}},60000);
 function go(v){if(location.hash==="#"+v)route();else location.hash=v}
 function render(){
   const a=document.activeElement,aid=a&&a.id&&main.contains(a)?a.id:null;let pos=null;try{pos=a.selectionStart}catch(e){}
@@ -441,7 +456,7 @@ const R={};
 function emptyDb(msg,btn){return `<div class="empty">${msg}${btn?`<div style="margin-top:12px">${btn}</div>`:""}</div>`}
 
 function pedidoRow(p,o={}){
-  const c=cli(p.clienteId),e=pedEstado(p),v=vol(p.volqueteId),debe=debePed(p);
+  const c=cli(p.clienteId),e=pedEstado(p),debe=debePed(p);
   const acts=[];
   if(p.estado==="programado")acts.push(`<button class="btn sm" data-act="entregar" data-id="${p.id}">Marcar entregado</button>`);
   if(p.estado==="entregado")acts.push(`<button class="btn sm" data-act="retirar" data-id="${p.id}">Marcar retirado</button>`);
@@ -455,7 +470,7 @@ function pedidoRow(p,o={}){
   const ch=chof.filter(Boolean).join(" · ");
   return `<article class="row">
     <div class="row-main">
-      <div class="row-top"><span class="num">#${esc(p.numero||"–")}</span>${pill(e)}${p.fechaRetiroPrevista===hoy()&&p.estado==="entregado"?pill("vencido","Retira hoy"):""}${v?`<span class="tag mono">${esc(v.numero)}</span>`:`<span class="tag">Sin volquete asignado</span>`}</div>
+      <div class="row-top"><span class="num">#${esc(p.numero||"–")}</span>${pill(e)}${p.fechaRetiroPrevista===hoy()&&p.estado==="entregado"?pill("vencido","Retira hoy"):""}</div>
       <div class="row-title">${esc(c?c.nombre:"Cliente sin datos")}</div>
       <div class="row-sub">${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?" · "+esc(lugarTexto(p)):""}${p.localidad?" · "+esc(p.localidad):""} ${p.direccion?mapLink(p):""}</div>
       <div class="row-meta">Entrega ${fF(p.fechaEntrega)} · ${ret}${ch?" · "+esc(ch):""}</div>
@@ -474,9 +489,9 @@ R.inicio=()=>{
   return `<div class="head"><div><h1>Hoy, ${esc(fFL(hoy()))}</h1><p>Resumen de volquetes, entregas y cobros.</p></div>
     <div class="head-acts"><button class="btn" data-act="pedido">+ Nuevo pedido</button><button class="btn ghost" data-act="cobro">Registrar cobro</button></div></div>
   <div class="kpis">
-    <button class="kpi" data-go="volquetes" data-volf="disponible"><span class="lbl">Disponibles</span><span class="val">${s.disp}<small> / ${s.total}</small></span>
-      <div class="meter" aria-hidden="true"><i style="width:${pct(s.disp)};background:var(--ok)"></i><i style="width:${pct(s.res)};background:var(--info)"></i><i style="width:${pct(s.obra)};background:var(--warn)"></i><i style="width:${pct(s.mant)};background:var(--ink-2)"></i></div>
-      <span class="hint">${s.obra} en obra · ${s.res} reservados · ${s.mant} en mantenimiento</span></button>
+    <button class="kpi" data-go="volquetes" data-volf="disponible"><span class="lbl">Volquetes libres</span><span class="val">${s.disp}<small> / ${s.total}</small></span>
+      <div class="meter" aria-hidden="true"><i style="width:${pct(s.disp)};background:var(--ok)"></i><i style="width:${pct(s.obra)};background:var(--warn)"></i><i style="width:${pct(s.mant)};background:var(--ink-2)"></i></div>
+      <span class="hint">${s.obra} en obra · ${s.mant} en mantenimiento · ${s.res} por entregar</span></button>
     <button class="kpi ${retirar.length?"alert":""}" data-go="agenda"><span class="lbl">Para retirar</span><span class="val">${retirar.length}</span><span class="hint">${s.venc.length} vencidos · ${s.retHoy.length} vencen hoy</span></button>
     <button class="kpi" data-go="agenda"><span class="lbl">Entregas pendientes</span><span class="val">${ent.length}</span><span class="hint">Para hoy o atrasadas</span></button>
     <button class="kpi" data-go="cobros"><span class="lbl">Saldo a cobrar</span><span class="val" style="font-size:32px">${m(s.saldo)}</span><span class="hint">Suma de lo que deben los clientes</span></button>
@@ -496,11 +511,11 @@ R.pedidos=()=>{
     vencidos:p=>["vencido","excedido"].includes(pedEstado(p)),retirado:p=>p.estado==="retirado",cancelado:p=>p.estado==="cancelado",todos:()=>true};
   const L={activos:"Activos",programado:"Programados",en_obra:"En obra",vencidos:"Vencidos",retirado:"Retirados",cancelado:"Cancelados",todos:"Todos"};
   const q=UI.pedQ.trim().toLowerCase();
-  const list=S.pedidos.filter(F[UI.pedF]).filter(p=>{if(!q)return true;const c=cli(p.clienteId);return [c&&c.nombre,p.direccion,p.localidad,vol(p.volqueteId)&&vol(p.volqueteId).numero,"#"+p.numero].join(" ").toLowerCase().includes(q)})
+  const list=S.pedidos.filter(F[UI.pedF]).filter(p=>{if(!q)return true;const c=cli(p.clienteId);return [c&&c.nombre,p.direccion,p.lugarNombre,p.localidad,"#"+p.numero].join(" ").toLowerCase().includes(q)})
     .sort((a,b)=>(b.numero||0)-(a.numero||0));
   return `<div class="head"><div><h1>Pedidos</h1><p>Cada alquiler: entrega, días en obra, retiro y pago.</p></div><div class="head-acts"><button class="btn" data-act="pedido">+ Nuevo pedido</button></div></div>
   <div class="toolbar"><div class="chips">${Object.keys(F).map(k=>`<button class="chip" data-act="pedF" data-k="${k}" aria-pressed="${UI.pedF===k}">${L[k]}<span class="n">${S.pedidos.filter(F[k]).length}</span></button>`).join("")}</div>
-  <input class="search" id="q-ped" data-q="pedQ" type="search" placeholder="Buscar por cliente, dirección, volquete o #número" value="${esc(UI.pedQ)}"></div>
+  <input class="search" id="q-ped" data-q="pedQ" type="search" placeholder="Buscar por cliente, dirección o #número" value="${esc(UI.pedQ)}"></div>
   <div class="list">${list.length?list.map(p=>pedidoRow(p)).join(""):emptyDb(S.pedidos.length?"No hay pedidos con este filtro.":"Todavía no cargaste pedidos. Empezá con el primero.",S.pedidos.length?"":`<button class="btn sm" data-act="pedido">+ Nuevo pedido</button>`)}</div>`;
 };
 
@@ -1003,16 +1018,47 @@ function rutaView(){
 }
 
 R.volquetes=()=>{
-  const all=volsOrdenados();const es=new Map(all.map(v=>[v.id,volEstado(v)]));
-  const F={todos:()=>true,disponible:v=>es.get(v.id)==="disponible",en_obra:v=>["en_obra","vencido"].includes(es.get(v.id)),reservado:v=>es.get(v.id)==="reservado",mantenimiento:v=>es.get(v.id)==="mantenimiento"};
-  const L={todos:"Todos",disponible:"Disponibles",en_obra:"En obra",reservado:"Reservados",mantenimiento:"Mantenimiento"};
-  const list=all.filter(F[UI.volF]);
-  return `<div class="head"><div><h1>Volquetes</h1><p>${all.length} volquetes de 5 m³. Tocá uno para ver dónde está o mandarlo a mantenimiento.</p></div>
-    <div class="head-acts"><button class="btn ghost" data-act="volquete">+ Agregar volquete</button></div></div>
-  <div class="toolbar"><div class="chips">${Object.keys(F).map(k=>`<button class="chip" data-act="volF" data-k="${k}" aria-pressed="${UI.volF===k}">${L[k]}<span class="n">${all.filter(F[k]).length}</span></button>`).join("")}</div></div>
-  ${list.length?`<div class="vgrid">${list.map(v=>{const e=es.get(v.id);const p=pedActivoDeVol(v.id)||S.pedidos.find(x=>x.volqueteId===v.id&&x.estado==="programado");const c=p&&cli(p.clienteId);
-    return `<button class="vt s-${e}" data-act="volquete" data-id="${v.id}"><span class="vn">${esc(v.numero)}</span><span class="vs">${ELBL[e]}</span><span class="vc">${p?esc((c?c.nombre:"")+(p.localidad?" · "+p.localidad:"")):v.notas?esc(v.notas):"&nbsp;"}</span></button>`}).join("")}</div>`
-  :emptyDb(all.length?"Ningún volquete en este estado.":"Todavía no hay volquetes cargados.",all.length?"":`<button class="btn sm" data-act="volquete">+ Agregar volquete</button>`)}`;
+  const tot=flota(),mant=enMant(),lib=libres();
+  const act=enObra().map(p=>({p,c:cli(p.clienteId),e:pedEstado(p)}))
+    .sort((a,b)=>(a.p.fechaEntrega||"").localeCompare(b.p.fechaEntrega||"")||(a.p.fechaRetiroPrevista||"").localeCompare(b.p.fechaRetiroPrevista||""));
+  const venc=act.filter(x=>x.e==="vencido"||x.e==="excedido").length;
+  const prog=S.pedidos.filter(p=>p.estado==="programado").length;
+  const sobra=act.length+mant>tot?act.length+mant-tot:0;
+  const L={en_obra:"En obra",libres:"Libres",todos:"Los "+tot};
+  const N={en_obra:act.length,libres:lib,todos:tot};
+  const f=L[UI.volF]?UI.volF:"en_obra";
+  const mapUrl=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.direccion,p.localidad,"Buenos Aires, Argentina"].filter(Boolean).join(", "));
+  const zona=p=>{const a=[];if(p.lugarNombre&&p.lugarNombre!==p.localidad)a.push(p.lugarNombre);if(p.lote)a.push("lote "+p.lote);if(p.localidad)a.push(p.localidad);return a.join(" · ")};
+  const tarjetas=`<div class="vcards">${act.map(({p,c})=>{const dd=diffDays(hoy(),p.fechaEntrega),est=+p.dias||S.config.dias||5,ok=dd<est;return `<div class="vcard">
+    <div class="vc-row"><div class="vc-box"><span class="vc-l">Dirección</span><span class="vc-v">${esc(p.direccion||"Sin dirección")}</span>${zona(p)?`<span class="vc-s">${esc(zona(p))}</span>`:""}</div>
+      <div class="vc-box"><span class="vc-l">Cliente</span><span class="vc-v">${esc(c?c.nombre:"Sin datos")}</span>${c&&c.telefono?`<a class="vc-tel" href="tel:${esc(String(c.telefono).replace(/[^\d+]/g,""))}">${esc(c.telefono)}</a>`:""}</div></div>
+    <div class="vc-row"><div class="vc-box"><span class="vc-l">Entregado</span><span class="vc-v">${fF(p.fechaEntrega)}</span></div>
+      <div class="vc-box ${ok?"vc-ok":"vc-bad"}"><span class="vc-l">Días en obra</span><span class="vc-v">${dd} de ${est}</span></div></div>
+    <div class="vc-acts"><button class="btn sm ghost vver" data-act="pedido" data-id="${p.id}">Ver pedido</button><button class="btn sm" data-act="retirar" data-id="${p.id}">Retirado</button>${p.direccion?`<a class="btn sm ghost vmapa" href="${mapUrl(p)}" target="_blank" rel="noopener">Mapa ↗</a>`:""}</div>
+  </div>`}).join("")}</div>`;
+  const tabla=act.length?tarjetas+`<div class="tbl-wrap"><table class="vtbl"><thead><tr><th>Cliente</th><th>Dónde está</th><th>Entregado</th><th>Días en obra</th><th>Retiro previsto</th><th></th></tr></thead><tbody>
+    ${act.map(({p,c,e})=>{const dd=diffDays(hoy(),p.fechaEntrega),est=+p.dias||S.config.dias||5;return `<tr>
+      <td><b>${esc(c?c.nombre:"Cliente sin datos")}</b>${c&&c.telefono?`<div class="muted mono" style="font-size:13px">${esc(c.telefono)}</div>`:""}</td>
+      <td>${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?`<div class="muted" style="font-size:13px">${esc(lugarTexto(p))}</div>`:""}${p.localidad?`<div class="muted" style="font-size:13px">${esc(p.localidad)}</div>`:""}<div style="font-size:13px">${p.direccion?mapLink(p):""}</div></td>
+      <td class="mono" data-l="Entregado" style="white-space:nowrap">${fF(p.fechaEntrega)}</td>
+      <td class="mono" data-l="Días en obra" style="white-space:nowrap;font-weight:600;color:var(${dd>=est?"--bad":"--ok"})">${dd} de ${est}${dd>=est?`<div style="font-size:12.5px;font-family:var(--f-body,inherit)">Ya se puede retirar</div>`:""}</td>
+      <td data-l="Retiro previsto">${pill(e,e==="en_obra"?fF(p.fechaRetiroPrevista):ELBL[e]+" · "+fF(p.fechaRetiroPrevista))}</td>
+      <td class="r"><div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sm" data-act="retirar" data-id="${p.id}">Marcar retirado</button><button class="btn sm ghost vver" data-act="pedido" data-id="${p.id}">Ver pedido</button></div></td>
+    </tr>`}).join("")}</tbody></table></div>`:emptyDb("No hay volquetes en obra: están todos en el depósito.");
+  const deposito=`<div class="box vdep"><div><span class="vbig" style="color:var(--ok)">${lib}</span> ${lib===1?"volquete libre":"volquetes libres"} en el depósito</div>
+    ${mant?`<div><span class="vbig" style="color:var(--ink-2)">${mant}</span> en mantenimiento (no se pueden entregar)</div>`:""}
+    ${prog?`<div class="muted">Hay ${prog} ${prog===1?"pedido programado":"pedidos programados"} para entregar: después de entregarlos quedarían ${Math.max(0,lib-prog)} libres.</div>`:""}</div>`;
+  return `<div class="head"><div><h1>Volquetes</h1><p>${tot} volquetes de 5 m³, sin número. Cada pedido entregado y no retirado ocupa uno: acá ves dónde está cada uno y cuántos quedan libres.</p></div>
+    <div class="head-acts"><button class="btn ghost" data-go="ajustes">Cambiar cantidad o mantenimiento</button></div></div>
+  <div class="kpis">
+    <button class="kpi" data-act="volF" data-k="todos"><span class="lbl">Total</span><span class="val">${tot}</span><span class="hint">Volquetes de la empresa</span></button>
+    <button class="kpi" data-act="volF" data-k="en_obra"><span class="lbl">En obra</span><span class="val">${act.length}</span><span class="hint">${venc?venc+" con retiro vencido":"Ninguno vencido"}</span></button>
+    <button class="kpi" data-act="volF" data-k="libres"><span class="lbl">Libres</span><span class="val" style="color:var(--ok)">${lib}</span><span class="hint">En el depósito, listos para entregar</span></button>
+    <button class="kpi" data-go="ajustes"><span class="lbl">Mantenimiento</span><span class="val">${mant}</span><span class="hint">Se cambia en Ajustes</span></button>
+  </div>
+  ${sobra?`<div class="status warn" style="margin-top:14px">La app tiene ${act.length} volquetes en obra${mant?" y "+mant+" en mantenimiento":""}, pero hay ${tot} en total: sobran ${sobra}. Revisá si falta marcar algún retiro o corregí la cantidad en Ajustes.</div>`:""}
+  <div class="toolbar sec"><div class="chips">${Object.keys(L).map(k=>`<button class="chip" data-act="volF" data-k="${k}" aria-pressed="${f===k}">${L[k]}<span class="n">${N[k]}</span></button>`).join("")}</div></div>
+  ${f==="libres"?deposito:f==="en_obra"?tabla:`${deposito}<div class="group-h">En obra · ${act.length} · del más viejo al más nuevo</div>${tabla}`}`;
 };
 
 R.clientes=()=>{
@@ -1055,12 +1101,14 @@ R.cobros=()=>{
 
 R.ajustes=()=>{
   const c=S.config;
-  return `<div class="head"><div><h1>Ajustes</h1><p>Precio, días de alquiler, camiones y choferes.</p></div></div>
+  return `<div class="head"><div><h1>Ajustes</h1><p>Precio, días de alquiler, cantidad de volquetes, camiones y choferes.</p></div></div>
   <form class="form box" data-form="ajustes" style="max-width:680px;background:var(--surface)">
     <div class="fgrid">
       <label class="field span2"><span>Nombre de la empresa</span><input id="aj-emp" name="empresa" value="${esc(c.empresa)}"></label>
       <label class="field"><span>Precio del alquiler (volquete 5 m³)</span><input id="aj-pre" name="precio" type="number" min="0" step="1000" value="${esc(c.precio)}"></label>
       <label class="field"><span>Días de alquiler incluidos</span><input id="aj-dias" name="dias" type="number" min="1" value="${esc(c.dias)}"></label>
+      <label class="field"><span>Cantidad total de volquetes</span><input id="aj-flota" name="flota" type="number" min="0" step="1" value="${esc(flota())}"></label>
+      <label class="field"><span>Volquetes en mantenimiento</span><input id="aj-mant" name="mant" type="number" min="0" step="1" value="${esc(enMant())}"></label>
       <label class="field"><span>Camiones (uno por línea)</span><textarea id="aj-cam" name="camiones">${esc(c.camiones.join("\n"))}</textarea></label>
       <label class="field"><span>Choferes (uno por línea)</span><textarea id="aj-cho" name="choferes">${esc(c.choferes.join("\n"))}</textarea></label>
     </div>
@@ -1076,10 +1124,6 @@ function openModal(title,html){lastFocus=document.activeElement;$("m-title").tex
 function closeModal(){$("modal").hidden=true;$("m-body").innerHTML="";if(lastFocus&&lastFocus.focus&&document.body.contains(lastFocus))lastFocus.focus()}
 let tt=0;function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,3200)}
 
-function volSelOpts(sel){
-  const all=volsOrdenados().filter(v=>v.id===sel||volEstado(v)==="disponible");
-  return `<option value="">Asignar después</option>`+all.map(v=>`<option value="${v.id}"${v.id===sel?" selected":""}>${esc(v.numero)}${v.id===sel?"":" · disponible"}</option>`).join("");
-}
 const CATS=[["barrio_cerrado","Barrio cerrado","Nombre del barrio cerrado"],["barrio_abierto","Barrio abierto","Nombre del barrio"],["empresa","Empresa","Nombre de la empresa"],["fabrica","Fábrica","Nombre de la fábrica"],["otro","Otro","Especificar"]];
 function catDe(k){return CATS.find(c=>c[0]===k)}
 function lugarTexto(p){const c=catDe(p.categoria);if(!c)return "";return (c[0]==="otro"?(p.lugarNombre||"Otro"):c[1]+(p.lugarNombre?": "+p.lugarNombre:""))+(c[0]==="barrio_cerrado"&&p.lote?", lote "+p.lote:"")}
@@ -1179,34 +1223,20 @@ function cobroForm(o){
 function entregarForm(p){
   const c=S.config;
   return `<form class="form" data-form="entregar" data-id="${p.id}"><p style="margin:0">Pedido #${esc(p.numero)} · ${esc(cli(p.clienteId)?.nombre||"")} · ${esc(p.direccion||"")}</p><div class="fgrid">
-    <label class="field"><span>Volquete entregado</span><select id="e-vol" name="volqueteId" required>${volSelOpts(p.volqueteId).replace('<option value="">Asignar después</option>','<option value="">Elegí el volquete…</option>')}</select></label>
-    <label class="field"><span>Fecha de entrega</span><input id="e-fe" name="fecha" type="date" value="${hoy()}" required></label>
+    <label class="field"><span>Fecha de entrega</span><input id="e-fe" name="fecha" type="date" value="${hoy()}" required></label><span></span>
     <label class="field"><span>Chofer</span><select id="e-ch" name="chofer">${opts(c.choferes,p.choferEntrega,"Sin asignar")}</select></label>
     <label class="field"><span>Camión</span><select id="e-ca" name="camion">${opts(c.camiones,p.camionEntrega,"Sin asignar")}</select></label>
-  </div><p class="muted" style="margin:0">El retiro queda previsto para ${p.dias||c.dias} días después de la entrega.</p>
+  </div><p class="muted" style="margin:0">El retiro queda previsto para ${p.dias||c.dias} días después de la entrega. ${libres()?`Quedan ${libres()} de ${flota()} volquetes libres; con esta entrega quedarían ${libres()-1}.`:`<b style="color:var(--bad)">Según la app no queda ningún volquete libre</b> (${flota()} en total). Revisá si falta marcar algún retiro.`}</p>
   <div class="form-acts"><span class="grow"></span><button type="button" class="btn ghost" data-act="close">Cerrar</button><button class="btn">Confirmar entrega</button></div></form>`;
 }
 function retirarForm(p){
   const c=S.config;
-  return `<form class="form" data-form="retirar" data-id="${p.id}"><p style="margin:0">Pedido #${esc(p.numero)} · ${esc(cli(p.clienteId)?.nombre||"")} · volquete ${esc(vol(p.volqueteId)?.numero||"")}</p><div class="fgrid">
+  return `<form class="form" data-form="retirar" data-id="${p.id}"><p style="margin:0">Pedido #${esc(p.numero)} · ${esc(cli(p.clienteId)?.nombre||"")} · ${esc(p.direccion||"")}</p><div class="fgrid">
     <label class="field"><span>Fecha de retiro</span><input id="r-fe" name="fecha" type="date" value="${hoy()}" required></label><span></span>
     <label class="field"><span>Chofer</span><select id="r-ch" name="chofer">${opts(c.choferes,p.choferRetiro||p.choferEntrega,"Sin asignar")}</select></label>
     <label class="field"><span>Camión</span><select id="r-ca" name="camion">${opts(c.camiones,p.camionRetiro||p.camionEntrega,"Sin asignar")}</select></label>
-  </div><p class="muted" style="margin:0">El volquete vuelve a quedar disponible.</p>
+  </div><p class="muted" style="margin:0">El volquete vuelve al depósito y queda libre.</p>
   <div class="form-acts"><span class="grow"></span><button type="button" class="btn ghost" data-act="close">Cerrar</button><button class="btn">Confirmar retiro</button></div></form>`;
-}
-function volqueteForm(v){
-  v=v||{};const e=v.id?volEstado(v):null;const p=v.id&&(pedActivoDeVol(v.id)||S.pedidos.find(x=>x.volqueteId===v.id&&x.estado==="programado"));
-  const hist=v.id?S.pedidos.filter(x=>x.volqueteId===v.id&&x.estado==="retirado").sort((a,b)=>(b.fechaRetiro||"").localeCompare(a.fechaRetiro||"")).slice(0,5):[];
-  return `${v.id?`<div style="margin-bottom:14px;display:flex;flex-direction:column;gap:8px">${pill(e)}${p?pedidoRow(p,{noActs:true}):""}</div>`:""}
-  <form class="form" data-form="volquete" data-id="${v.id||""}"><div class="fgrid">
-    <label class="field"><span>Número</span><input id="v-num" name="numero" required value="${esc(v.numero||"V-"+pad(S.volquetes.length+1))}"></label>
-    <label class="check" style="align-self:end;padding-bottom:8px"><input type="checkbox" id="v-mant" name="mantenimiento"${v.mantenimiento?" checked":""}> En mantenimiento</label>
-    <label class="field span2"><span>Notas</span><input id="v-not" name="notas" value="${esc(v.notas||"")}" placeholder="Ej.: chapa doblada, pintar"></label>
-  </div>
-  ${hist.length?`<div><div class="group-h">Últimos alquileres</div>${hist.map(x=>`<div class="muted" style="font-size:14px">#${esc(x.numero)} · ${esc(cli(x.clienteId)?.nombre||"")} · ${esc(x.localidad||"")} · ${fF(x.fechaEntrega)} → ${fF(x.fechaRetiro)}</div>`).join("")}</div>`:""}
-  <div class="form-acts">${v.id?`<button type="button" class="btn sm danger" data-act="borrar" data-col="volquetes" data-id="${v.id}">Eliminar</button>`:""}<span class="grow"></span>
-  <button type="button" class="btn ghost" data-act="close">Cerrar</button><button class="btn">${v.id?"Guardar":"Agregar"}</button></div></form>`;
 }
 function clienteDetalle(c){
   const s=saldoCli(c.id);
@@ -1242,7 +1272,6 @@ function confirmar(col,id){
   let extra="";
   if(col==="clientes"){const n=S.pedidos.filter(p=>p.clienteId===id).length;if(n)extra=` Tiene ${n} pedido(s) cargados; esos pedidos van a quedar sin cliente.`}
   if(col==="pedidos"){const n=S.cobros.filter(c=>c.pedidoId===id).length;if(n)extra=` Tiene ${n} cobro(s) asociados; los cobros se mantienen como pagos a cuenta.`}
-  if(col==="volquetes"&&pedActivoDeVol(id))extra=" Ahora está en obra.";
   openModal("¿Eliminar "+nom+"?",`<p style="margin-top:0">Esto no se puede deshacer.${extra}</p><div class="form-acts"><span class="grow"></span><button class="btn ghost" data-act="close">No, volver</button><button class="btn dark" data-act="confirmDel" data-col="${col}" data-id="${id}">Sí, eliminar</button></div>`);
 }
 
@@ -1255,7 +1284,6 @@ const ACT={
   cobro:d=>openModal("Registrar cobro",cobroForm({ped:d.ped,cli:d.cli})),
   entregar:d=>{const p=ped(d.id);if(p)openModal("Entregar volquete",entregarForm(p))},
   retirar:d=>{const p=ped(d.id);if(p)openModal("Retirar volquete",retirarForm(p))},
-  volquete:d=>{const v=d.id?vol(d.id):null;openModal(v?"Volquete "+v.numero:"Agregar volquete",volqueteForm(v))},
   borrar:d=>confirmar(d.col,d.id),
   confirmDel:async d=>{const ok=await run(()=>delDoc(d.col,d.id),"Eliminado");if(ok)closeModal()},
   cancelarPed:async d=>{const ok=await run(()=>updDoc("pedidos",d.id,{estado:"cancelado"}),"Pedido cancelado");if(ok)closeModal()},
@@ -1378,7 +1406,7 @@ const FORMS={
       if(c){clienteId=c.id;const upd={};if(tel&&tel!==c.telefono)upd.telefono=tel;if(doc&&doc!==c.documento)upd.documento=doc;if(Object.keys(upd).length)await updDoc("clientes",c.id,upd)}
       else clienteId=await addDoc("clientes",{nombre,telefono:tel,documento:doc,direccion:o.direccion||"",tipo:"particular",frecuente:false,notas:"",creado:now()});
       const dias=Math.max(1,parseInt(o.dias,10)||S.config.dias||5);
-      const base=prev?{...prev}:{numero:nextNum(),estado:"programado",volqueteId:"",camionEntrega:"",choferEntrega:"",condicion:"contado",fechaRetiro:"",camionRetiro:"",choferRetiro:"",creado:now()};
+      const base=prev?{...prev}:{numero:nextNum(),estado:"programado",camionEntrega:"",choferEntrega:"",condicion:"contado",fechaRetiro:"",camionRetiro:"",choferRetiro:"",creado:now()};
       delete base.id;
       const categoria=catDe(o.categoria)?o.categoria:"";
       const data={...base,clienteId,direccion:o.direccion.trim(),categoria,lugarNombre:categoria?(o.lugarNombre||"").trim():"",lote:categoria==="barrio_cerrado"?(o.lote||"").trim():"",localidad:o.localidad,fechaEntrega:o.fechaEntrega,dias,fechaRetiroPrevista:addDays(o.fechaEntrega,dias),
@@ -1403,20 +1431,12 @@ const FORMS={
   },
   entregar:async(fd,f)=>{
     const o=Object.fromEntries(fd),p=ped(f.dataset.id);if(!p)return;
-    const ok=await run(()=>updDoc("pedidos",p.id,{estado:"entregado",volqueteId:o.volqueteId,fechaEntrega:o.fecha,fechaRetiroPrevista:addDays(o.fecha,p.dias||S.config.dias),choferEntrega:o.chofer,camionEntrega:o.camion}),"Entrega registrada");
+    const ok=await run(()=>updDoc("pedidos",p.id,{estado:"entregado",fechaEntrega:o.fecha,fechaRetiroPrevista:addDays(o.fecha,p.dias||S.config.dias),choferEntrega:o.chofer,camionEntrega:o.camion}),"Entrega registrada");
     if(ok)closeModal();
   },
   retirar:async(fd,f)=>{
     const o=Object.fromEntries(fd);
-    const ok=await run(()=>updDoc("pedidos",f.dataset.id,{estado:"retirado",fechaRetiro:o.fecha,choferRetiro:o.chofer,camionRetiro:o.camion}),"Retiro registrado: el volquete quedó disponible");
-    if(ok)closeModal();
-  },
-  volquete:async(fd,f)=>{
-    const o=Object.fromEntries(fd),id=f.dataset.id;const numero=o.numero.trim();
-    if(S.volquetes.some(v=>v.numero===numero&&v.id!==id)){toast("Ya existe un volquete "+numero+".");return}
-    const orden=parseInt(numero.replace(/\D/g,""),10)||999;
-    const data={numero,orden,mantenimiento:!!o.mantenimiento,notas:o.notas||""};
-    const ok=await run(async()=>{if(id)await updDoc("volquetes",id,data);else await setDoc("volquetes",numero.replace(/[^A-Za-z0-9_-]/g,"")||("v"+Date.now()),data)},id?"Volquete guardado":"Volquete agregado");
+    const ok=await run(()=>updDoc("pedidos",f.dataset.id,{estado:"retirado",fechaRetiro:o.fecha,choferRetiro:o.chofer,camionRetiro:o.camion}),"Retiro registrado: el volquete quedó libre");
     if(ok)closeModal();
   },
   parada:async fd=>{
@@ -1458,7 +1478,7 @@ const FORMS={
   },
   ajustes:async fd=>{
     const o=Object.fromEntries(fd);const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
-    const data={empresa:o.empresa.trim()||"DAE VIAL",precio:Math.max(0,+o.precio||0),dias:Math.max(1,parseInt(o.dias,10)||5),camiones:lines(o.camiones),choferes:lines(o.choferes)};
+    const data={empresa:o.empresa.trim()||"DAE VIAL",precio:Math.max(0,+o.precio||0),dias:Math.max(1,parseInt(o.dias,10)||5),flota:Math.max(0,parseInt(o.flota,10)||0),mant:Math.max(0,parseInt(o.mant,10)||0),camiones:lines(o.camiones),choferes:lines(o.choferes)};
     await run(()=>setDoc("config","general",data),"Ajustes guardados");
   },
 };

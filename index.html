@@ -138,8 +138,19 @@ h2{font-family:var(--f-display);font-size:21px;letter-spacing:.03em;text-transfo
 
 /* volquetes */
 .vgrp td{background:var(--surface-2);font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
-@media (max-width:560px){.vtbl{min-width:0}.vtbl thead{display:none}.vtbl tr{display:flex;flex-wrap:wrap;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
- .vtbl td{border:0;padding:0}.vtbl td:nth-child(1),.vtbl td:nth-child(2),.vtbl td.r{flex-basis:100%}.vtbl td.r>div{justify-content:flex-start!important;margin-top:4px}.vtbl td[data-l]{margin-right:14px}.vtbl td[data-l]::before{content:attr(data-l);display:block;font:600 11px/1.6 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}.vtbl tr.vgrp{padding:0}.vtbl tr.vgrp td{flex-basis:100%;padding:8px 12px}}
+.vcards{display:none}
+@media (max-width:560px){.tbl-wrap:has(.vtbl){display:none}.vcards{display:flex;flex-direction:column;gap:10px}
+ .vcard{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+ .vcard:nth-child(even){background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
+ .vc-cli{font-weight:700;font-size:17px}
+ .vc-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .vc-box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);display:flex;flex-direction:column;gap:2px;min-width:0}
+ .vc-l{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+ .vc-v{font-size:16px;font-weight:600}
+ .vc-s{font-size:13px;color:var(--ink-2)}
+ .vc-ok{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}.vc-ok .vc-v{color:var(--ok)}
+ .vc-bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}.vc-bad .vc-v{color:var(--bad)}
+ .vc-acts{display:flex;gap:8px}.vc-acts .btn{flex:1;justify-content:center;text-align:center}}
 .vtbl tbody tr{background:var(--surface)}.vtbl tbody tr:nth-child(even){background:color-mix(in srgb,var(--ink) 5%,var(--surface))}
 .vver{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal),0 2px 8px color-mix(in srgb,var(--signal) 55%,transparent)}.vver:hover{box-shadow:0 0 0 2px var(--signal),0 3px 12px color-mix(in srgb,var(--signal) 70%,transparent)}
 .vdep{display:flex;flex-direction:column;gap:8px;background:var(--surface);margin-bottom:6px}
@@ -1014,7 +1025,16 @@ R.volquetes=()=>{
   const L={en_obra:"En obra",libres:"Libres",todos:"Los "+tot};
   const N={en_obra:act.length,libres:lib,todos:tot};
   const f=L[UI.volF]?UI.volF:"en_obra";
-  const tabla=act.length?`<div class="tbl-wrap"><table class="vtbl"><thead><tr><th>Cliente</th><th>Dónde está</th><th>Entregado</th><th>Días en obra</th><th>Retiro previsto</th><th></th></tr></thead><tbody>
+  const mapUrl=p=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([p.direccion,p.localidad,"Buenos Aires, Argentina"].filter(Boolean).join(", "));
+  const zona=p=>{const a=[];if(p.lugarNombre&&p.lugarNombre!==p.localidad)a.push(p.lugarNombre);if(p.lote)a.push("lote "+p.lote);if(p.localidad)a.push(p.localidad);return a.join(" · ")};
+  const tarjetas=`<div class="vcards">${act.map(({p,c})=>{const dd=diffDays(hoy(),p.fechaEntrega),est=+p.dias||S.config.dias||5,ok=dd<est;return `<div class="vcard">
+    <div class="vc-cli">${esc(c?c.nombre:"Cliente sin datos")}</div>
+    <div class="vc-box"><span class="vc-l">Dirección</span><span class="vc-v">${esc(p.direccion||"Sin dirección")}</span>${zona(p)?`<span class="vc-s">${esc(zona(p))}</span>`:""}</div>
+    <div class="vc-row"><div class="vc-box"><span class="vc-l">Entregado</span><span class="vc-v">${fF(p.fechaEntrega)}</span></div>
+      <div class="vc-box ${ok?"vc-ok":"vc-bad"}"><span class="vc-l">Días en obra</span><span class="vc-v">${dd} de ${est}</span></div></div>
+    <div class="vc-acts"><button class="btn sm" data-act="retirar" data-id="${p.id}">Retirar</button><button class="btn sm ghost vver" data-act="pedido" data-id="${p.id}">Ver pedido</button>${p.direccion?`<a class="btn sm ghost" href="${mapUrl(p)}" target="_blank" rel="noopener">Mapa ↗</a>`:""}</div>
+  </div>`}).join("")}</div>`;
+  const tabla=act.length?tarjetas+`<div class="tbl-wrap"><table class="vtbl"><thead><tr><th>Cliente</th><th>Dónde está</th><th>Entregado</th><th>Días en obra</th><th>Retiro previsto</th><th></th></tr></thead><tbody>
     ${act.map(({p,c,e})=>{const dd=diffDays(hoy(),p.fechaEntrega),est=+p.dias||S.config.dias||5;return `<tr>
       <td><b>${esc(c?c.nombre:"Cliente sin datos")}</b>${c&&c.telefono?`<div class="muted mono" style="font-size:13px">${esc(c.telefono)}</div>`:""}</td>
       <td>${esc(p.direccion||"Sin dirección")}${lugarTexto(p)?`<div class="muted" style="font-size:13px">${esc(lugarTexto(p))}</div>`:""}${p.localidad?`<div class="muted" style="font-size:13px">${esc(p.localidad)}</div>`:""}<div style="font-size:13px">${p.direccion?mapLink(p):""}</div></td>
